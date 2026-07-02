@@ -1,0 +1,1940 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Байон (Bayon) - Системаи идоракунии муассисаи таълимӣ</title>
+    
+    <!-- Tailwind CSS v4 -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- Html5-QRCode Scanner -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            100% { transform: scale(1.2); opacity: 0; }
+        }
+        
+        @keyframes scan {
+            0% { top: 0; }
+            50% { top: 100%; }
+            100% { top: 0; }
+        }
+        
+        .animate-fade-in { animation: fadeIn 0.3s ease-out; }
+        
+        .pulse-ring {
+            position: absolute;
+            border-radius: 50%;
+            animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 3px;
+            background: linear-gradient(to right, transparent, #10b981, transparent);
+            box-shadow: 0 0 10px #10b981;
+            animation: scan 2s linear infinite;
+        }
+        
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        
+        .custom-checkbox {
+            appearance: none;
+            width: 1.25rem;
+            height: 1.25rem;
+            border: 2px solid #cbd5e1;
+            border-radius: 0.25rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .custom-checkbox:checked {
+            background-color: #3b82f6;
+            border-color: #3b82f6;
+        }
+        
+        .toast-container {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .toast {
+            padding: 1rem 1.5rem;
+            border-radius: 0.5rem;
+            color: white;
+            font-weight: 500;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            animation: fadeIn 0.3s ease-out;
+            min-width: 300px;
+        }
+        
+        .toast-success { background: linear-gradient(135deg, #10b981, #059669); }
+        .toast-error { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .toast-warning { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        .toast-info { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+        
+        .lang-tajik { background: linear-gradient(135deg, #059669, #047857); }
+        .lang-russian { background: linear-gradient(135deg, #dc2626, #b91c1c); }
+        .lang-english { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+        .lang-chinese { background: linear-gradient(135deg, #ea580c, #c2410c); }
+        
+        .status-paid { background: linear-gradient(135deg, #10b981, #059669); }
+        .status-debt { background: linear-gradient(135deg, #ef4444, #dc2626); }
+        .status-pending { background: linear-gradient(135deg, #f59e0b, #d97706); }
+        
+        .data-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+        }
+        
+        .data-table th {
+            background: #f8fafc;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            transition: background-color 0.2s;
+        }
+        
+        .data-table tr:hover td {
+            background-color: #f8fafc;
+        }
+        
+        .modal-backdrop {
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(4px);
+        }
+        
+        .stat-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased">
+    
+    <div id="toastContainer" class="toast-container"></div>
+    
+    <!-- Модали воридшавӣ -->
+    <div id="loginModal" class="fixed inset-0 z-50 flex items-center justify-center modal-backdrop">
+        <div class="bg-white rounded-2xl shadow-2xl p-8 w-full max-w-md animate-fade-in">
+            <div class="text-center mb-8">
+                <div class="w-20 h-20 bg-gradient-to-br from-emerald-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
+                    <i class="fas fa-graduation-cap text-3xl text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-800">Байон (Bayon)</h1>
+                <p class="text-slate-500 mt-1">Системаи идоракунии муассисаи таълимӣ</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Номи корбар</label>
+                    <input type="text" id="loginUsername" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all" placeholder="Номи корбарро ворид кунед">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Рамз</label>
+                    <div class="relative">
+                        <input type="password" id="loginPassword" class="w-full px-4 py-3 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-all" placeholder="Рамзро ворид кунед">
+                        <button onclick="togglePassword('loginPassword')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between text-sm">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="rememberMe" class="custom-checkbox mr-2">
+                        <span class="text-slate-600">Маро дар ёд дор</span>
+                    </label>
+                    <a href="#" onclick="showResetPassword()" class="text-emerald-600 hover:text-emerald-700">Рамзро фаромӯш кардед?</a>
+                </div>
+                <button onclick="login()" class="w-full bg-gradient-to-r from-emerald-500 to-blue-600 text-white py-3 rounded-lg font-semibold hover:from-emerald-600 hover:to-blue-700 transition-all shadow-lg">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Ворид шудан
+                </button>
+            </div>
+            
+            <div class="mt-6 pt-6 border-t border-slate-200">
+                <p class="text-xs text-center text-slate-500">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Демо: номи корбар <strong>admin</strong>, рамз <strong>admin123</strong>
+                </p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Барномаи асосӣ -->
+    <div id="app" class="hidden">
+        <aside id="sidebar" class="fixed left-0 top-0 h-full w-72 bg-white shadow-xl z-40 transition-transform duration-300">
+            <div class="h-full flex flex-col">
+                <div class="p-6 border-b border-slate-200">
+                    <div class="flex items-center gap-3">
+                        <div class="w-12 h-12 bg-gradient-to-br from-emerald-500 to-blue-600 rounded-xl flex items-center justify-center shadow-lg">
+                            <i class="fas fa-graduation-cap text-xl text-white"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800">Байон</h2>
+                            <p class="text-xs text-slate-500">CRM Система</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <nav class="flex-1 overflow-y-auto p-4 space-y-1">
+                    <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2 px-2">Менюи асосӣ</div>
+                    
+                    <button onclick="navigateTo('dashboard')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="dashboard">
+                        <i class="fas fa-home w-5"></i>
+                        <span class="font-medium">Панели идоракунӣ</span>
+                    </button>
+                    
+                    <button onclick="navigateTo('students')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="students">
+                        <i class="fas fa-user-graduate w-5"></i>
+                        <span class="font-medium">Донишҷӯён</span>
+                        <span id="studentCount" class="ml-auto bg-emerald-100 text-emerald-600 text-xs font-bold px-2 py-1 rounded-full">0</span>
+                    </button>
+                    
+                    <button onclick="navigateTo('scanner')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="scanner">
+                        <i class="fas fa-qrcode w-5"></i>
+                        <span class="font-medium">Сканери QR</span>
+                        <span class="ml-auto w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                    </button>
+                    
+                    <button onclick="navigateTo('attendance')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="attendance">
+                        <i class="fas fa-clipboard-check w-5"></i>
+                        <span class="font-medium">Ҳузурӣ</span>
+                    </button>
+                    
+                    <button onclick="navigateTo('payments')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="payments">
+                        <i class="fas fa-credit-card w-5"></i>
+                        <span class="font-medium">Пардохтҳо</span>
+                    </button>
+                    
+                    <button onclick="navigateTo('grades')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="grades">
+                        <i class="fas fa-star w-5"></i>
+                        <span class="font-medium">Баҳогузорӣ</span>
+                    </button>
+                    
+                    <button onclick="navigateTo('schedule')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="schedule">
+                        <i class="fas fa-calendar-alt w-5"></i>
+                        <span class="font-medium">Ҷадвали дарсҳо</span>
+                    </button>
+                    
+                    <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-6 mb-2 px-2">Гузоришҳо</div>
+                    
+                    <button onclick="navigateTo('reports')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="reports">
+                        <i class="fas fa-chart-bar w-5"></i>
+                        <span class="font-medium">Гузоришҳо</span>
+                    </button>
+                    
+                    <button onclick="navigateTo('analytics')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="analytics">
+                        <i class="fas fa-chart-line w-5"></i>
+                        <span class="font-medium">Таҳлилҳо</span>
+                    </button>
+                    
+                    <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mt-6 mb-2 px-2">Система</div>
+                    
+                    <button onclick="navigateTo('settings')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="settings">
+                        <i class="fas fa-cog w-5"></i>
+                        <span class="font-medium">Танзимот</span>
+                    </button>
+                    
+                    <button onclick="navigateTo('logs')" class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left transition-all hover:bg-slate-100 text-slate-600 hover:text-emerald-600" data-page="logs">
+                        <i class="fas fa-history w-5"></i>
+                        <span class="font-medium">Қайдҳои система</span>
+                    </button>
+                </nav>
+                
+                <div class="p-4 border-t border-slate-200">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-emerald-500 to-blue-500 rounded-full flex items-center justify-center text-white font-bold" id="userAvatar">А</div>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-semibold text-slate-800 truncate" id="userName">Мудир</p>
+                            <p class="text-xs text-slate-500 truncate" id="userRole">Супер-Админ</p>
+                        </div>
+                        <button onclick="logout()" class="text-slate-400 hover:text-red-500 transition-colors">
+                            <i class="fas fa-sign-out-alt"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        
+        <main class="ml-72 min-h-screen">
+            <header class="sticky top-0 z-30 glass border-b border-slate-200 px-8 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <button onclick="toggleSidebar()" class="lg:hidden text-slate-600 hover:text-slate-800">
+                            <i class="fas fa-bars text-xl"></i>
+                        </button>
+                        <h1 id="pageTitle" class="text-2xl font-bold text-slate-800">Панели идоракунӣ</h1>
+                    </div>
+                    
+                    <div class="flex items-center gap-4">
+                        <div id="syncStatus" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-700 text-sm font-medium">
+                            <i class="fas fa-sync-alt text-xs"></i>
+                            <span class="hidden sm:inline">Синхронизатсия шуд</span>
+                        </div>
+                        
+                        <button onclick="showNotifications()" class="relative p-2 text-slate-600 hover:text-slate-800 transition-colors">
+                            <i class="fas fa-bell text-xl"></i>
+                            <span id="notificationBadge" class="absolute top-0 right-0 w-5 h-5 bg-red-500 text-white text-xs font-bold rounded-full flex items-center justify-center hidden">0</span>
+                        </button>
+                        
+                        <button onclick="showQuickActions()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg font-medium transition-all shadow-lg">
+                            <i class="fas fa-plus mr-2"></i>Амалияи зуд
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <div id="contentArea" class="p-8"></div>
+        </main>
+    </div>
+    
+    <!-- Модалҳо -->
+    <div id="modalContainer" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeModal()"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+            <div id="modalContent" class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-hidden animate-fade-in"></div>
+        </div>
+    </div>
+    
+    <!-- Модали донишҷӯ -->
+    <div id="studentModal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeStudentModal()"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto animate-fade-in">
+                <div class="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between z-10">
+                    <h3 class="text-xl font-bold text-slate-800" id="studentModalTitle">Иловаи донишҷӯ</h3>
+                    <button onclick="closeStudentModal()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-xl"></i></button>
+                </div>
+                <div class="p-6">
+                    <form id="studentForm" class="space-y-6">
+                        <input type="hidden" id="studentId">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="md:col-span-2">
+                                <h4 class="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-user text-emerald-500"></i>Маълумоти шахсӣ</h4>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Насаб <span class="text-red-500">*</span></label>
+                                <input type="text" id="studentLastName" required class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Ном <span class="text-red-500">*</span></label>
+                                <input type="text" id="studentFirstName" required class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Номи падар</label>
+                                <input type="text" id="studentMiddleName" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Санаи таваллуд <span class="text-red-500">*</span></label>
+                                <input type="date" id="studentBirthDate" required class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Ҷинс</label>
+                                <select id="studentGender" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                                    <option value="male">Мард</option>
+                                    <option value="female">Зан</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Забон <span class="text-red-500">*</span></label>
+                                <select id="studentLanguage" required class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                                    <option value="">Интихоб кунед</option>
+                                    <option value="tajik">Тоҷикӣ</option>
+                                    <option value="russian">Русӣ</option>
+                                    <option value="english">Англисӣ</option>
+                                    <option value="chinese">Чинӣ</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-slate-200">
+                            <div class="md:col-span-2">
+                                <h4 class="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-address-book text-blue-500"></i>Тамос</h4>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Телефони волидайн <span class="text-red-500">*</span></label>
+                                <input type="tel" id="parentPhone" required class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Email</label>
+                                <input type="email" id="parentEmail" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-slate-200">
+                            <div class="md:col-span-2">
+                                <h4 class="text-lg font-semibold text-slate-800 mb-4 flex items-center gap-2"><i class="fas fa-credit-card text-purple-500"></i>Пардохт</h4>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Вазъияти пардохт</label>
+                                <select id="paymentStatus" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                                    <option value="paid">Пардохт шудааст</option>
+                                    <option value="pending">Интизорӣ</option>
+                                    <option value="debt">Қарз</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-slate-700 mb-1">Сумма (сомонӣ)</label>
+                                <input type="number" id="paymentAmount" class="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="sticky bottom-0 bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
+                    <button onclick="closeStudentModal()" class="px-6 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-100">Бекор</button>
+                    <button onclick="saveStudent()" class="px-6 py-2 rounded-lg bg-emerald-500 text-white hover:bg-emerald-600 shadow-lg"><i class="fas fa-save mr-2"></i>Сабт кардан</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модали QR -->
+    <div id="qrModal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeQRModal()"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-fade-in p-6 text-center">
+                <h3 class="text-xl font-bold text-slate-800 mb-4">QR-коди донишҷӯ</h3>
+                <div id="qrCodeContainer" class="flex justify-center mb-4 p-4 bg-slate-50 rounded-lg"></div>
+                <p class="text-slate-600 mb-2" id="qrStudentName"></p>
+                <p class="text-sm text-slate-500 mb-4">Ин кодро барои қайди ҳузурӣ истифода баред</p>
+                <div class="flex gap-3">
+                    <button onclick="downloadQR()" class="flex-1 px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600"><i class="fas fa-download mr-2"></i>Зеркашӣ</button>
+                    <button onclick="printQR()" class="flex-1 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-100"><i class="fas fa-print mr-2"></i>Чоп</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модали натиҷаи сканер -->
+    <div id="scannerResultModal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full animate-fade-in overflow-hidden">
+                <div id="scannerResultHeader" class="p-6 text-center">
+                    <div id="scannerResultIcon" class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 text-4xl"></div>
+                    <h3 id="scannerResultTitle" class="text-2xl font-bold mb-2"></h3>
+                    <p id="scannerResultSubtitle" class="text-white/80"></p>
+                </div>
+                <div class="p-6 bg-slate-50">
+                    <div class="space-y-4">
+                        <div class="flex justify-between items-center p-3 bg-white rounded-lg">
+                            <span class="text-slate-600">Донишҷӯ:</span>
+                            <span id="scanStudentName" class="font-semibold text-slate-800"></span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-white rounded-lg">
+                            <span class="text-slate-600">Забон:</span>
+                            <span id="scanLanguage" class="font-semibold"></span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-white rounded-lg">
+                            <span class="text-slate-600">Вақт:</span>
+                            <span id="scanTime" class="font-semibold text-slate-800"></span>
+                        </div>
+                        <div class="flex justify-between items-center p-3 bg-white rounded-lg">
+                            <span class="text-slate-600">Вазъияти пардохт:</span>
+                            <span id="scanPaymentStatus" class="px-3 py-1 rounded-full text-sm font-semibold"></span>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6">
+                    <button onclick="closeScannerResultModal()" class="w-full px-6 py-3 rounded-lg bg-emerald-500 text-white font-semibold hover:bg-emerald-600">Давом додан</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Модали баҳо -->
+    <div id="gradeModal" class="fixed inset-0 z-50 hidden">
+        <div class="modal-backdrop absolute inset-0" onclick="closeGradeModal()"></div>
+        <div class="relative z-10 flex items-center justify-center min-h-screen p-4">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full animate-fade-in p-6">
+                <h3 class="text-xl font-bold text-slate-800 mb-4">Гузоштани баҳо</h3>
+                <input type="hidden" id="gradeStudentId">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Донишҷӯ</label>
+                        <p id="gradeStudentName" class="text-lg font-semibold text-emerald-600"></p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Баҳо (1-5)</label>
+                        <select id="gradeValue" class="w-full px-4 py-2 rounded-lg border border-slate-300">
+                            <option value="5">5 - Аъло</option>
+                            <option value="4">4 - Хуб</option>
+                            <option value="3">3 - Қонеъкунанда</option>
+                            <option value="2">2 - Нокифоя</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Мавзӯъ</label>
+                        <input type="text" id="gradeSubject" class="w-full px-4 py-2 rounded-lg border border-slate-300" placeholder="Масалан: Грамматика">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">Изоҳ</label>
+                        <textarea id="gradeComment" rows="2" class="w-full px-4 py-2 rounded-lg border border-slate-300" placeholder="Изоҳи иловагӣ..."></textarea>
+                    </div>
+                </div>
+                <div class="flex gap-3 mt-6">
+                    <button onclick="closeGradeModal()" class="flex-1 px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-100">Бекор</button>
+                    <button onclick="saveGrade()" class="flex-1 px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600">Сабт кардан</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // СИСТЕМАИ CRM - БАЙОН (Забони тоҷикӣ)
+        // ==========================================
+        
+        const AppState = {
+            currentUser: null,
+            currentPage: 'dashboard',
+            students: [],
+            attendance: [],
+            grades: [],
+            schedule: [],
+            logs: [],
+            settings: {
+                centerName: 'Байон - Маркази омӯзиши забонҳо',
+                address: 'ш. Душанбе, кӯчаи И. Сомонӣ 1',
+                phone: '+992 (44) 123-45-67',
+                email: 'info@bayon.tj',
+                workingHours: '08:00 - 18:00',
+                monthlyFee: 500
+            },
+            filters: { students: { search: '', language: '', paymentStatus: '', sortBy: 'name' } },
+            pagination: { students: { page: 1, perPage: 10 }, attendance: { page: 1, perPage: 20 } },
+            scanner: { isScanning: false, html5QrCode: null, lastScanTime: 0, scanCooldown: 3000 },
+            sessionCheckInterval: null
+        };
+        
+        class SyncManager {
+            constructor() {
+                this.channel = null;
+                this.init();
+            }
+            
+            init() {
+                if ('BroadcastChannel' in window) {
+                    this.channel = new BroadcastChannel('bayon_crm_sync');
+                    this.channel.onmessage = (event) => this.handleSyncMessage(event.data);
+                }
+                window.addEventListener('storage', (e) => {
+                    if (e.key && e.key.startsWith('bayon_')) this.handleStorageChange(e);
+                });
+                setInterval(() => this.syncFromStorage(), 3000);
+            }
+            
+            handleSyncMessage(data) {
+                if (data.type === 'STUDENTS_UPDATED') AppState.students = data.payload;
+                if (data.type === 'ATTENDANCE_UPDATED') AppState.attendance = data.payload;
+                if (data.type === 'GRADES_UPDATED') AppState.grades = data.payload;
+                if (data.type === 'SCHEDULE_UPDATED') AppState.schedule = data.payload;
+                this.refreshCurrentView();
+            }
+            
+            handleStorageChange(event) {
+                const key = event.key;
+                const newValue = JSON.parse(event.newValue || '[]');
+                if (key === 'bayon_students') AppState.students = newValue;
+                if (key === 'bayon_attendance') AppState.attendance = newValue;
+                if (key === 'bayon_grades') AppState.grades = newValue;
+                if (key === 'bayon_schedule') AppState.schedule = newValue;
+                this.refreshCurrentView();
+            }
+            
+            syncFromStorage() {
+                const keys = ['students', 'attendance', 'grades', 'schedule', 'logs'];
+                keys.forEach(key => {
+                    const data = localStorage.getItem(`bayon_${key}`);
+                    if (data) AppState[key] = JSON.parse(data);
+                });
+            }
+            
+            broadcast(type, payload) {
+                if (this.channel) this.channel.postMessage({ type, payload, timestamp: Date.now() });
+            }
+            
+            saveToStorage(key, data) {
+                localStorage.setItem(`bayon_${key}`, JSON.stringify(data));
+                this.broadcast(`${key.toUpperCase()}_UPDATED`, data);
+            }
+            
+            refreshCurrentView() {
+                const page = AppState.currentPage;
+                if (page === 'students') renderStudentsPage();
+                else if (page === 'attendance') renderAttendancePage();
+                else if (page === 'payments') renderPaymentsPage();
+                else if (page === 'grades') renderGradesPage();
+                else if (page === 'schedule') renderSchedulePage();
+                else if (page === 'dashboard') renderDashboard();
+            }
+        }
+        
+        const syncManager = new SyncManager();
+        
+        const Auth = {
+            users: [
+                { id: 'admin', username: 'admin', password: 'admin123', role: 'superadmin', name: 'Супер-Админ' },
+                { id: 'manager', username: 'manager', password: 'manager123', role: 'manager', name: 'Мудир' },
+                { id: 'teacher', username: 'teacher', password: 'teacher123', role: 'teacher', name: 'Омӯзгор' }
+            ],
+            
+            init() {
+                const savedUser = localStorage.getItem('bayon_current_user');
+                const sessionExpiry = localStorage.getItem('bayon_session_expiry');
+                
+                if (savedUser && sessionExpiry && new Date().getTime() < parseInt(sessionExpiry)) {
+                    AppState.currentUser = JSON.parse(savedUser);
+                    this.showApp();
+                    this.startSessionTimer();
+                } else {
+                    this.logout();
+                }
+            },
+            
+            login(username, password) {
+                const user = this.users.find(u => u.username === username && u.password === password);
+                if (user) {
+                    AppState.currentUser = { ...user, password: undefined };
+                    const sessionDuration = 8 * 60 * 60 * 1000; // 8 соат
+                    const expiry = new Date().getTime() + sessionDuration;
+                    
+                    if (document.getElementById('rememberMe').checked) {
+                        localStorage.setItem('bayon_current_user', JSON.stringify(AppState.currentUser));
+                        localStorage.setItem('bayon_session_expiry', expiry.toString());
+                    } else {
+                        sessionStorage.setItem('bayon_current_user', JSON.stringify(AppState.currentUser));
+                        sessionStorage.setItem('bayon_session_expiry', expiry.toString());
+                    }
+                    
+                    this.logAction('LOGIN', `${user.name} ворид шуд`);
+                    this.showApp();
+                    this.startSessionTimer();
+                    showToast('Хуш омадед!', 'success');
+                    return true;
+                }
+                showToast('Номи корбар ё рамз нодуруст аст', 'error');
+                return false;
+            },
+            
+            logout() {
+                if (AppState.currentUser) {
+                    this.logAction('LOGOUT', `${AppState.currentUser.name} баромад`);
+                }
+                AppState.currentUser = null;
+                localStorage.removeItem('bayon_current_user');
+                localStorage.removeItem('bayon_session_expiry');
+                sessionStorage.removeItem('bayon_current_user');
+                sessionStorage.removeItem('bayon_session_expiry');
+                clearInterval(AppState.sessionCheckInterval);
+                location.reload();
+            },
+            
+            showApp() {
+                document.getElementById('loginModal').classList.add('hidden');
+                document.getElementById('app').classList.remove('hidden');
+                this.updateUserInterface();
+                syncManager.syncFromStorage();
+                renderDashboard();
+            },
+            
+            updateUserInterface() {
+                const user = AppState.currentUser;
+                document.getElementById('userName').textContent = user.name;
+                document.getElementById('userRole').textContent = user.role === 'superadmin' ? 'Супер-Админ' : user.role === 'manager' ? 'Мудир' : 'Омӯзгор';
+                document.getElementById('userAvatar').textContent = user.name.charAt(0).toUpperCase();
+                
+                if (user.role !== 'superadmin') {
+                    document.querySelectorAll('.admin-only').forEach(el => el.classList.add('hidden'));
+                }
+            },
+            
+            startSessionTimer() {
+                AppState.sessionCheckInterval = setInterval(() => {
+                    const expiry = localStorage.getItem('bayon_session_expiry') || sessionStorage.getItem('bayon_session_expiry');
+                    if (expiry && new Date().getTime() > parseInt(expiry)) {
+                        showToast('Сеанс ба охир расид. Лутфан дубора ворид шавед.', 'warning');
+                        setTimeout(() => this.logout(), 3000);
+                    }
+                }, 60000); // Санҷиш ҳар дақиқа
+            },
+            
+            hasPermission(permission) {
+                const user = AppState.currentUser;
+                if (!user) return false;
+                if (user.role === 'superadmin') return true;
+                if (user.role === 'manager' && ['view', 'create', 'edit'].includes(permission)) return true;
+                if (user.role === 'teacher' && ['view', 'grade', 'attendance'].includes(permission)) return true;
+                return false;
+            },
+            
+            logAction(action, details) {
+                const log = {
+                    id: generateId(),
+                    timestamp: new Date().toISOString(),
+                    user: AppState.currentUser?.name || 'Система',
+                    action,
+                    details
+                };
+                AppState.logs.unshift(log);
+                if (AppState.logs.length > 1000) AppState.logs.pop();
+                syncManager.saveToStorage('logs', AppState.logs);
+            }
+        };
+        
+        function generateId() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+                const r = Math.random() * 16 | 0;
+                const v = c === 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+        
+        function formatDate(date) {
+            if (!date) return '-';
+            return new Date(date).toLocaleDateString('tg-TJ');
+        }
+        
+        function formatTime(date) {
+            if (!date) return '-';
+            return new Date(date).toLocaleTimeString('tg-TJ', { hour: '2-digit', minute: '2-digit' });
+        }
+        
+        function formatDateTime(date) {
+            if (!date) return '-';
+            return new Date(date).toLocaleString('tg-TJ');
+        }
+        
+        function calculateAge(birthDate) {
+            if (!birthDate) return '-';
+            const today = new Date();
+            const birth = new Date(birthDate);
+            let age = today.getFullYear() - birth.getFullYear();
+            if (today.getMonth() < birth.getMonth() || (today.getMonth() === birth.getMonth() && today.getDate() < birth.getDate())) age--;
+            return age;
+        }
+        
+        function getLanguageName(lang) {
+            const languages = { tajik: 'Тоҷикӣ', russian: 'Русӣ', english: 'Англисӣ', chinese: 'Чинӣ' };
+            return languages[lang] || lang;
+        }
+        
+        function getLanguageClass(lang) { return `lang-${lang}`; }
+        
+        function getPaymentStatusClass(status) { return `status-${status}`; }
+        
+        function getPaymentStatusText(status) {
+            const statuses = { paid: 'Пардохт шудааст', pending: 'Интизорӣ', debt: 'Қарз' };
+            return statuses[status] || status;
+        }
+        
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            const icons = { success: 'check-circle', error: 'exclamation-circle', warning: 'exclamation-triangle', info: 'info-circle' };
+            toast.innerHTML = `<i class="fas fa-${icons[type]} mr-2"></i>${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(100%)';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+        
+        function togglePassword(inputId) {
+            const input = document.getElementById(inputId);
+            input.type = input.type === 'password' ? 'text' : 'password';
+        }
+        
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        }
+        
+        function navigateTo(page) {
+            AppState.currentPage = page;
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('bg-emerald-50', 'text-emerald-600', 'border-r-4', 'border-emerald-500');
+                if (item.dataset.page === page) item.classList.add('bg-emerald-50', 'text-emerald-600', 'border-r-4', 'border-emerald-500');
+            });
+            
+            const titles = {
+                dashboard: 'Панели идоракунӣ', students: 'Донишҷӯён', scanner: 'Сканери QR',
+                attendance: 'Ҳузурӣ', payments: 'Пардохтҳо', grades: 'Баҳогузорӣ',
+                schedule: 'Ҷадвали дарсҳо', reports: 'Гузоришҳо', analytics: 'Таҳлилҳо',
+                settings: 'Танзимот', logs: 'Қайдҳои система'
+            };
+            document.getElementById('pageTitle').textContent = titles[page] || page;
+            
+            switch(page) {
+                case 'dashboard': renderDashboard(); break;
+                case 'students': renderStudentsPage(); break;
+                case 'scanner': renderScannerPage(); break;
+                case 'attendance': renderAttendancePage(); break;
+                case 'payments': renderPaymentsPage(); break;
+                case 'grades': renderGradesPage(); break;
+                case 'schedule': renderSchedulePage(); break;
+                case 'reports': renderReportsPage(); break;
+                case 'analytics': renderAnalyticsPage(); break;
+                case 'settings': renderSettingsPage(); break;
+                case 'logs': renderLogsPage(); break;
+            }
+        }
+        
+        // ==========================================
+        // САҲИФАҲО
+        // ==========================================
+        
+        function renderDashboard() {
+            const totalStudents = AppState.students.length;
+            const today = new Date().toDateString();
+            const todayAttendance = AppState.attendance.filter(a => new Date(a.timestamp).toDateString() === today);
+            const presentToday = todayAttendance.filter(a => a.type === 'enter').length;
+            const debtCount = AppState.students.filter(s => s.paymentStatus === 'debt').length;
+            const currentPresent = getCurrentPresent();
+            
+            // Омор ба забонҳо
+            const langStats = { tajik: 0, russian: 0, english: 0, chinese: 0 };
+            AppState.students.forEach(s => { if (langStats[s.language] !== undefined) langStats[s.language]++; });
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div class="stat-card bg-white rounded-xl shadow-sm p-6 border border-slate-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-slate-500 mb-1">Ҳамаи донишҷӯён</p>
+                                    <p class="text-3xl font-bold text-slate-800">${totalStudents}</p>
+                                </div>
+                                <div class="w-14 h-14 bg-emerald-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-users text-2xl text-emerald-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white rounded-xl shadow-sm p-6 border border-slate-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-slate-500 mb-1">Ҳузури имрӯза</p>
+                                    <p class="text-3xl font-bold text-emerald-600">${presentToday}</p>
+                                </div>
+                                <div class="w-14 h-14 bg-blue-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-clipboard-check text-2xl text-blue-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white rounded-xl shadow-sm p-6 border border-slate-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-slate-500 mb-1">Дар марказ ҳоло</p>
+                                    <p class="text-3xl font-bold text-blue-600">${currentPresent}</p>
+                                </div>
+                                <div class="w-14 h-14 bg-purple-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-door-open text-2xl text-purple-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="stat-card bg-white rounded-xl shadow-sm p-6 border border-slate-200">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm text-slate-500 mb-1">Қарздорҳо</p>
+                                    <p class="text-3xl font-bold text-red-600">${debtCount}</p>
+                                </div>
+                                <div class="w-14 h-14 bg-red-100 rounded-xl flex items-center justify-center">
+                                    <i class="fas fa-exclamation-triangle text-2xl text-red-600"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="text-lg font-semibold text-slate-800 mb-4">Тақсимот ба забонҳо</h3>
+                            <canvas id="languageChart" height="200"></canvas>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="text-lg font-semibold text-slate-800 mb-4">Ҳузури ҳафтаина</h3>
+                            <canvas id="attendanceChart" height="200"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+                            <div class="p-6 border-b border-slate-200 flex justify-between items-center">
+                                <h3 class="text-lg font-semibold text-slate-800">Донишҷӯёни нав</h3>
+                                <button onclick="navigateTo('students')" class="text-emerald-600 hover:text-emerald-700 text-sm font-medium">Ҳамаи донишҷӯён <i class="fas fa-arrow-right ml-1"></i></button>
+                            </div>
+                            <div class="p-6">${getRecentStudentsHTML()}</div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200">
+                            <div class="p-6 border-b border-slate-200 flex justify-between items-center">
+                                <h3 class="text-lg font-semibold text-slate-800">Воридшавиҳои охирин</h3>
+                                <button onclick="navigateTo('attendance')" class="text-emerald-600 hover:text-emerald-700 text-sm font-medium">Ҳамаи сабтҳо <i class="fas fa-arrow-right ml-1"></i></button>
+                            </div>
+                            <div class="p-6">${getRecentAttendanceHTML()}</div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-emerald-500 to-blue-600 rounded-xl shadow-lg p-6 text-white">
+                        <h3 class="text-xl font-bold mb-4">Амалияҳои зуд</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <button onclick="openStudentModal()" class="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-center transition-all">
+                                <i class="fas fa-user-plus text-2xl mb-2"></i>
+                                <p class="font-medium">Иловаи донишҷӯ</p>
+                            </button>
+                            <button onclick="navigateTo('scanner')" class="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-center transition-all">
+                                <i class="fas fa-qrcode text-2xl mb-2"></i>
+                                <p class="font-medium">Скан кардан</p>
+                            </button>
+                            <button onclick="navigateTo('grades')" class="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-center transition-all">
+                                <i class="fas fa-star text-2xl mb-2"></i>
+                                <p class="font-medium">Гузоштани баҳо</p>
+                            </button>
+                            <button onclick="navigateTo('schedule')" class="bg-white/20 hover:bg-white/30 rounded-lg p-4 text-center transition-all">
+                                <i class="fas fa-calendar-alt text-2xl mb-2"></i>
+                                <p class="font-medium">Ҷадвал</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            updateStudentCount();
+            renderCharts(langStats);
+        }
+        
+        function getRecentStudentsHTML() {
+            const recent = [...AppState.students].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
+            if (recent.length === 0) return '<p class="text-slate-500 text-center py-4">Маълумот нест</p>';
+            return `<div class="space-y-3">${recent.map(student => `
+                <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer" onclick="viewStudent('${student.id}')">
+                    <div class="w-10 h-10 rounded-full ${getLanguageClass(student.language)} flex items-center justify-center text-white font-bold text-sm">${student.firstName.charAt(0)}${student.lastName.charAt(0)}</div>
+                    <div class="flex-1">
+                        <p class="font-semibold text-slate-800">${student.lastName} ${student.firstName}</p>
+                        <p class="text-sm text-slate-500">${getLanguageName(student.language)} • ${calculateAge(student.birthDate)} сола</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-full text-xs font-medium text-white ${getPaymentStatusClass(student.paymentStatus)}">${getPaymentStatusText(student.paymentStatus)}</span>
+                </div>
+            `).join('')}</div>`;
+        }
+        
+        function getRecentAttendanceHTML() {
+            const recent = [...AppState.attendance].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 5);
+            if (recent.length === 0) return '<p class="text-slate-500 text-center py-4">Маълумот нест</p>';
+            return `<div class="space-y-3">${recent.map(record => {
+                const student = AppState.students.find(s => s.id === record.studentId);
+                if (!student) return '';
+                return `
+                <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                    <div class="w-10 h-10 rounded-full ${record.type === 'enter' ? 'bg-emerald-100 text-emerald-600' : 'bg-purple-100 text-purple-600'} flex items-center justify-center">
+                        <i class="fas fa-${record.type === 'enter' ? 'sign-in-alt' : 'sign-out-alt'}"></i>
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-semibold text-slate-800">${student.lastName} ${student.firstName}</p>
+                        <p class="text-sm text-slate-500">${formatTime(record.timestamp)}</p>
+                    </div>
+                    <span class="px-2 py-1 rounded-full text-xs font-medium ${record.type === 'enter' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'}">${record.type === 'enter' ? 'Воридшавӣ' : 'Баромадгоҳ'}</span>
+                </div>`;
+            }).join('')}</div>`;
+        }
+        
+        function renderCharts(langStats) {
+            setTimeout(() => {
+                const langCtx = document.getElementById('languageChart');
+                if (langCtx) {
+                    new Chart(langCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: ['Тоҷикӣ', 'Русӣ', 'Англисӣ', 'Чинӣ'],
+                            datasets: [{
+                                data: [langStats.tajik, langStats.russian, langStats.english, langStats.chinese],
+                                backgroundColor: ['#059669', '#dc2626', '#2563eb', '#ea580c'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                    });
+                }
+                
+                const attCtx = document.getElementById('attendanceChart');
+                if (attCtx) {
+                    const days = ['Душ', 'Сеш', 'Чор', 'Пан', 'Ҷум', 'Шан', 'Якш'];
+                    const data = days.map(() => Math.floor(Math.random() * 15) + 5);
+                    new Chart(attCtx, {
+                        type: 'bar',
+                        data: { labels: days, datasets: [{ label: 'Ҳузур', data, backgroundColor: '#10b981', borderRadius: 6 }] },
+                        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true } } }
+                    });
+                }
+            }, 100);
+        }
+        
+        function getCurrentPresent() {
+            const present = new Set();
+            AppState.attendance.forEach(record => {
+                if (record.type === 'enter') present.add(record.studentId);
+                else present.delete(record.studentId);
+            });
+            return present.size;
+        }
+        
+        // Дигар саҳифаҳо дар идома...
+        
+        function renderStudentsPage() {
+            const filtered = filterStudents();
+            const { page, perPage } = AppState.pagination.students;
+            const totalPages = Math.ceil(filtered.length / perPage) || 1;
+            const start = (page - 1) * perPage;
+            const paginated = filtered.slice(start, start + perPage);
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex flex-wrap gap-4 items-center justify-between bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="flex gap-2">
+                            <button onclick="openStudentModal()" class="px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600 flex items-center gap-2">
+                                <i class="fas fa-plus"></i> Илова кардан
+                            </button>
+                            <button onclick="exportStudents()" class="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2">
+                                <i class="fas fa-download"></i> Экспорт
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <input type="text" placeholder="Ҷустуҷӯ..." value="${AppState.filters.students.search}" 
+                                oninput="updateStudentFilter('search', this.value)"
+                                class="px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-emerald-500">
+                            <select onchange="updateStudentFilter('language', this.value)" class="px-4 py-2 rounded-lg border border-slate-300">
+                                <option value="">Ҳамаи забонҳо</option>
+                                <option value="tajik" ${AppState.filters.students.language === 'tajik' ? 'selected' : ''}>Тоҷикӣ</option>
+                                <option value="russian" ${AppState.filters.students.language === 'russian' ? 'selected' : ''}>Русӣ</option>
+                                <option value="english" ${AppState.filters.students.language === 'english' ? 'selected' : ''}>Англисӣ</option>
+                                <option value="chinese" ${AppState.filters.students.language === 'chinese' ? 'selected' : ''}>Чинӣ</option>
+                            </select>
+                            <select onchange="updateStudentFilter('paymentStatus', this.value)" class="px-4 py-2 rounded-lg border border-slate-300">
+                                <option value="">Ҳамаи вазъиятҳо</option>
+                                <option value="paid" ${AppState.filters.students.paymentStatus === 'paid' ? 'selected' : ''}>Пардохт шудааст</option>
+                                <option value="pending" ${AppState.filters.students.paymentStatus === 'pending' ? 'selected' : ''}>Интизорӣ</option>
+                                <option value="debt" ${AppState.filters.students.paymentStatus === 'debt' ? 'selected' : ''}>Қарз</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Донишҷӯ</th>
+                                        <th>Забон</th>
+                                        <th>Синн</th>
+                                        <th>Телефон</th>
+                                        <th>Пардохт</th>
+                                        <th>QR</th>
+                                        <th class="admin-only">Амалҳо</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${paginated.length === 0 ? '<tr><td colspan="7" class="text-center py-8 text-slate-500">Маълумот нест</td></tr>' : 
+                                    paginated.map(student => `
+                                        <tr class="group">
+                                            <td>
+                                                <div class="flex items-center gap-3">
+                                                    <div class="w-10 h-10 rounded-full ${getLanguageClass(student.language)} flex items-center justify-center text-white font-bold">${student.firstName.charAt(0)}${student.lastName.charAt(0)}</div>
+                                                    <div>
+                                                        <p class="font-semibold">${student.lastName} ${student.firstName}</p>
+                                                        <p class="text-sm text-slate-500">${student.middleName || ''}</p>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td><span class="px-3 py-1 rounded-full text-xs font-medium text-white ${getLanguageClass(student.language)}">${getLanguageName(student.language)}</span></td>
+                                            <td>${calculateAge(student.birthDate)} сол</td>
+                                            <td>${student.parentPhone}</td>
+                                            <td><span class="px-3 py-1 rounded-full text-xs font-medium text-white ${getPaymentStatusClass(student.paymentStatus)}">${getPaymentStatusText(student.paymentStatus)}</span></td>
+                                            <td><button onclick="showQRCode('${student.id}')" class="text-emerald-500 hover:text-emerald-600"><i class="fas fa-qrcode text-xl"></i></button></td>
+                                            <td class="admin-only">
+                                                <div class="flex gap-2">
+                                                    <button onclick="viewStudent('${student.id}')" class="p-2 text-blue-500 hover:bg-blue-50 rounded"><i class="fas fa-eye"></i></button>
+                                                    <button onclick="editStudent('${student.id}')" class="p-2 text-emerald-500 hover:bg-emerald-50 rounded"><i class="fas fa-edit"></i></button>
+                                                    <button onclick="deleteStudent('${student.id}')" class="p-2 text-red-500 hover:bg-red-50 rounded"><i class="fas fa-trash"></i></button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="px-6 py-4 border-t border-slate-200 flex justify-center gap-2">
+                            <button onclick="changePage('students', ${page - 1})" ${page === 1 ? 'disabled' : ''} class="px-3 py-1 border rounded disabled:opacity-50"><i class="fas fa-chevron-left"></i></button>
+                            <span class="px-4 py-1">${page} / ${totalPages}</span>
+                            <button onclick="changePage('students', ${page + 1})" ${page >= totalPages ? 'disabled' : ''} class="px-3 py-1 border rounded disabled:opacity-50"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            updateStudentCount();
+        }
+        
+        function renderScannerPage() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="text-lg font-semibold mb-4"><i class="fas fa-camera text-emerald-500 mr-2"></i>Сканери QR-код</h3>
+                            <div class="relative bg-black rounded-lg overflow-hidden" style="height: 400px;">
+                                <div id="scanner-container" class="w-full h-full"></div>
+                                <div class="scan-line"></div>
+                                <div class="absolute inset-0 border-2 border-emerald-500/50 rounded-lg pointer-events-none">
+                                    <div class="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-emerald-500"></div>
+                                    <div class="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-emerald-500"></div>
+                                    <div class="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-emerald-500"></div>
+                                    <div class="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-emerald-500"></div>
+                                </div>
+                            </div>
+                            <div class="mt-4 flex gap-2">
+                                <button onclick="startScanner()" id="startScanBtn" class="flex-1 px-4 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600"><i class="fas fa-play mr-2"></i>Оғоз</button>
+                                <button onclick="stopScanner()" id="stopScanBtn" class="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600" disabled><i class="fas fa-stop mr-2"></i>Истод</button>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                            <h3 class="text-lg font-semibold mb-4"><i class="fas fa-history text-blue-500 mr-2"></i>Сканкуниҳои охирин</h3>
+                            <div class="space-y-3 max-h-96 overflow-y-auto">${getRecentScansHTML()}</div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+                        <h3 class="text-lg font-semibold mb-4"><i class="fas fa-keyboard text-orange-500 mr-2"></i>Дастӣ ворид кардан</h3>
+                        <div class="flex gap-4">
+                            <input type="text" id="manualStudentId" placeholder="ID-и донишҷӯро ворид кунед" class="flex-1 px-4 py-2 rounded-lg border border-slate-300">
+                            <button onclick="processManualEntry()" class="px-6 py-2 bg-emerald-500 text-white rounded-lg">Сабт кардан</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getRecentScansHTML() {
+            const recent = [...AppState.attendance].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).slice(0, 10);
+            if (recent.length === 0) return '<p class="text-slate-500 text-center py-8">Маълумот нест</p>';
+            return recent.map(record => {
+                const student = AppState.students.find(s => s.id === record.studentId);
+                if (!student) return '';
+                return `
+                    <div class="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
+                        <div class="w-10 h-10 rounded-full ${record.type === 'enter' ? 'bg-emerald-100 text-emerald-600' : 'bg-purple-100 text-purple-600'} flex items-center justify-center">
+                            <i class="fas fa-${record.type === 'enter' ? 'sign-in-alt' : 'sign-out-alt'}"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="font-semibold text-slate-800">${student.lastName} ${student.firstName}</p>
+                            <p class="text-sm text-slate-500">${formatDateTime(record.timestamp)}</p>
+                        </div>
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${record.type === 'enter' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'}">${record.type === 'enter' ? 'Воридшавӣ' : 'Баромадгоҳ'}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function startScanner() {
+            if (AppState.scanner.isScanning) return;
+            
+            const scanner = new Html5Qrcode('scanner-container');
+            AppState.scanner.html5QrCode = scanner;
+            
+            scanner.start(
+                { facingMode: 'environment' },
+                { fps: 10, qrbox: { width: 250, height: 250 } },
+                (decodedText) => {
+                    const now = Date.now();
+                    if (now - AppState.scanner.lastScanTime < AppState.scanner.scanCooldown) return;
+                    AppState.scanner.lastScanTime = now;
+                    processAttendance(decodedText);
+                },
+                () => {}
+            ).then(() => {
+                AppState.scanner.isScanning = true;
+                document.getElementById('startScanBtn').disabled = true;
+                document.getElementById('stopScanBtn').disabled = false;
+                showToast('Сканер оғоз шуд', 'success');
+            }).catch(err => {
+                showToast('Хатогӣ: ' + err, 'error');
+            });
+        }
+        
+        function stopScanner() {
+            if (!AppState.scanner.html5QrCode) return;
+            AppState.scanner.html5QrCode.stop().then(() => {
+                AppState.scanner.isScanning = false;
+                document.getElementById('startScanBtn').disabled = false;
+                document.getElementById('stopScanBtn').disabled = true;
+            });
+        }
+        
+        function processManualEntry() {
+            const id = document.getElementById('manualStudentId').value.trim();
+            if (!id) { showToast('ID-ро ворид кунед', 'warning'); return; }
+            processAttendance(id);
+            document.getElementById('manualStudentId').value = '';
+        }
+        
+        function processAttendance(studentId) {
+            const student = AppState.students.find(s => s.id === studentId);
+            if (!student) { showToast('Донишҷӯ ёфт нашуд', 'error'); return; }
+            
+            const lastRecord = AppState.attendance.filter(a => a.studentId === studentId).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0];
+            let type = 'enter';
+            if (lastRecord && lastRecord.type === 'enter') type = 'exit';
+            
+            const record = {
+                id: generateId(),
+                studentId,
+                type,
+                timestamp: new Date().toISOString(),
+                scannedBy: AppState.currentUser?.name || 'Система'
+            };
+            
+            AppState.attendance.unshift(record);
+            syncManager.saveToStorage('attendance', AppState.attendance);
+            Auth.logAction('SCAN', `${type === 'enter' ? 'Воридшавӣ' : 'Баромадгоҳ'}: ${student.lastName} ${student.firstName}`);
+            showScannerResult(student, type);
+        }
+        
+        function showScannerResult(student, type) {
+            const modal = document.getElementById('scannerResultModal');
+            const header = document.getElementById('scannerResultHeader');
+            const icon = document.getElementById('scannerResultIcon');
+            
+            if (type === 'enter') {
+                header.className = 'p-6 text-center bg-gradient-to-br from-emerald-500 to-emerald-600 text-white';
+                icon.innerHTML = '<i class="fas fa-sign-in-alt"></i>';
+                document.getElementById('scannerResultTitle').textContent = 'Воридшавӣ сабт шуд';
+                document.getElementById('scannerResultSubtitle').textContent = 'Хуш омадед!';
+            } else {
+                header.className = 'p-6 text-center bg-gradient-to-br from-purple-500 to-purple-600 text-white';
+                icon.innerHTML = '<i class="fas fa-sign-out-alt"></i>';
+                document.getElementById('scannerResultTitle').textContent = 'Баромадгоҳ сабт шуд';
+                document.getElementById('scannerResultSubtitle').textContent = 'Ба ҳангоми омадан!';
+            }
+            
+            icon.className = 'w-20 h-20 rounded-full bg-white/20 flex items-center justify-center mx-auto mb-4 text-4xl text-white';
+            document.getElementById('scanStudentName').textContent = `${student.lastName} ${student.firstName}`;
+            document.getElementById('scanLanguage').textContent = getLanguageName(student.language);
+            document.getElementById('scanLanguage').className = `font-semibold text-white px-2 py-1 rounded ${getLanguageClass(student.language)}`;
+            document.getElementById('scanTime').textContent = formatTime(new Date());
+            document.getElementById('scanPaymentStatus').textContent = getPaymentStatusText(student.paymentStatus);
+            document.getElementById('scanPaymentStatus').className = `px-3 py-1 rounded-full text-sm font-semibold text-white ${getPaymentStatusClass(student.paymentStatus)}`;
+            
+            modal.classList.remove('hidden');
+            setTimeout(() => closeScannerResultModal(), 5000);
+        }
+        
+        function closeScannerResultModal() {
+            document.getElementById('scannerResultModal').classList.add('hidden');
+        }
+        
+        function renderAttendancePage() {
+            const sorted = [...AppState.attendance].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            const { page, perPage } = AppState.pagination.attendance;
+            const totalPages = Math.ceil(sorted.length / perPage) || 1;
+            const start = (page - 1) * perPage;
+            const paginated = sorted.slice(start, start + perPage);
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-sm text-slate-500">Ҳамаи сабтҳо</p><p class="text-2xl font-bold">${AppState.attendance.length}</p></div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-sm text-slate-500">Воридшавиҳои имрӯза</p><p class="text-2xl font-bold text-emerald-600">${getTodayEntries()}</p></div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-sm text-slate-500">Баромадгоҳҳои имрӯза</p><p class="text-2xl font-bold text-purple-600">${getTodayExits()}</p></div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-sm text-slate-500">Ҳоло дар марказ</p><p class="text-2xl font-bold text-blue-600">${getCurrentPresent()}</p></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead><tr><th>Сана/Вақт</th><th>Донишҷӯ</th><th>Забон</th><th>Навъ</th><th>Сабткунанда</th></tr></thead>
+                                <tbody>
+                                    ${paginated.length === 0 ? '<tr><td colspan="5" class="text-center py-8 text-slate-500">Маълумот нест</td></tr>' :
+                                    paginated.map(record => {
+                                        const student = AppState.students.find(s => s.id === record.studentId);
+                                        return `<tr>
+                                            <td>${formatDateTime(record.timestamp)}</td>
+                                            <td>${student ? `<div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full ${getLanguageClass(student.language)} flex items-center justify-center text-white text-sm font-bold">${student.firstName.charAt(0)}</div><span>${student.lastName} ${student.firstName}</span></div>` : 'Номаълум'}</td>
+                                            <td>${student ? `<span class="px-2 py-1 rounded text-xs font-medium text-white ${getLanguageClass(student.language)}">${getLanguageName(student.language)}</span>` : '-'}</td>
+                                            <td><span class="px-3 py-1 rounded-full text-xs font-medium ${record.type === 'enter' ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'}">${record.type === 'enter' ? 'Воридшавӣ' : 'Баромадгоҳ'}</span></td>
+                                            <td>${record.scannedBy}</td>
+                                        </tr>`;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="px-6 py-4 border-t flex justify-center gap-2">
+                            <button onclick="changePage('attendance', ${page - 1})" ${page === 1 ? 'disabled' : ''} class="px-3 py-1 border rounded disabled:opacity-50"><i class="fas fa-chevron-left"></i></button>
+                            <span class="px-4 py-1">${page} / ${totalPages}</span>
+                            <button onclick="changePage('attendance', ${page + 1})" ${page >= totalPages ? 'disabled' : ''} class="px-3 py-1 border rounded disabled:opacity-50"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getTodayEntries() {
+            const today = new Date().toDateString();
+            return AppState.attendance.filter(a => new Date(a.timestamp).toDateString() === today && a.type === 'enter').length;
+        }
+        
+        function getTodayExits() {
+            const today = new Date().toDateString();
+            return AppState.attendance.filter(a => new Date(a.timestamp).toDateString() === today && a.type === 'exit').length;
+        }
+        
+        function renderPaymentsPage() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-sm text-slate-500">Пардохт шудааст</p><p class="text-2xl font-bold text-emerald-600">${AppState.students.filter(s => s.paymentStatus === 'paid').length}</p></div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-sm text-slate-500">Интизорӣ</p><p class="text-2xl font-bold text-orange-600">${AppState.students.filter(s => s.paymentStatus === 'pending').length}</p></div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-sm text-slate-500">Қарз</p><p class="text-2xl font-bold text-red-600">${AppState.students.filter(s => s.paymentStatus === 'debt').length}</p></div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm border"><p class="text-sm text-slate-500">Ҳамагӣ</p><p class="text-2xl font-bold text-blue-600">${AppState.students.reduce((sum, s) => sum + (parseInt(s.paymentAmount) || 0), 0).toLocaleString()} сом</p></div>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <table class="data-table">
+                            <thead><tr><th>Донишҷӯ</th><th>Вазъият</th><th>Сумма</th><th class="admin-only">Амалҳо</th></tr></thead>
+                            <tbody>
+                                ${AppState.students.map(student => `
+                                    <tr>
+                                        <td><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full ${getLanguageClass(student.language)} flex items-center justify-center text-white text-sm font-bold">${student.firstName.charAt(0)}</div><span>${student.lastName} ${student.firstName}</span></div></td>
+                                        <td><span class="px-3 py-1 rounded-full text-xs font-medium text-white ${getPaymentStatusClass(student.paymentStatus)}">${getPaymentStatusText(student.paymentStatus)}</span></td>
+                                        <td>${student.paymentAmount || 0} сом</td>
+                                        <td class="admin-only"><button onclick="editStudent('${student.id}')" class="text-emerald-500 hover:text-emerald-600"><i class="fas fa-edit"></i></button></td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // ===================== ФУНКСИЯИ ИЛОВАГӢ 1: БАҲОГУЗОРӢ =====================
+        function renderGradesPage() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border">
+                        <h3 class="text-lg font-semibold">Баҳогузорӣ</h3>
+                        <button onclick="openBulkGradeModal()" class="px-4 py-2 bg-emerald-500 text-white rounded-lg"><i class="fas fa-plus mr-2"></i>Баҳо гузоштан</button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <table class="data-table">
+                            <thead><tr><th>Донишҷӯ</th><th>Забон</th><th>Миёнаи баҳо</th><th>Баҳоҳои охирин</th><th>Амалҳо</th></tr></thead>
+                            <tbody>
+                                ${AppState.students.map(student => {
+                                    const studentGrades = AppState.grades.filter(g => g.studentId === student.id);
+                                    const avgGrade = studentGrades.length > 0 ? (studentGrades.reduce((sum, g) => sum + parseInt(g.value), 0) / studentGrades.length).toFixed(1) : '-';
+                                    const recentGrades = studentGrades.slice(0, 3).map(g => g.value).join(', ') || '-';
+                                    return `
+                                        <tr>
+                                            <td><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full ${getLanguageClass(student.language)} flex items-center justify-center text-white text-sm font-bold">${student.firstName.charAt(0)}</div><span>${student.lastName} ${student.firstName}</span></div></td>
+                                            <td>${getLanguageName(student.language)}</td>
+                                            <td><span class="text-lg font-bold ${avgGrade >= 4 ? 'text-emerald-600' : avgGrade >= 3 ? 'text-yellow-600' : 'text-red-600'}">${avgGrade}</span></td>
+                                            <td>${recentGrades}</td>
+                                            <td><button onclick="openGradeModal('${student.id}')" class="text-emerald-500 hover:text-emerald-600"><i class="fas fa-plus-circle"></i> Илова</button></td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function openGradeModal(studentId) {
+            const student = AppState.students.find(s => s.id === studentId);
+            if (!student) return;
+            document.getElementById('gradeStudentId').value = studentId;
+            document.getElementById('gradeStudentName').textContent = `${student.lastName} ${student.firstName}`;
+            document.getElementById('gradeValue').value = '5';
+            document.getElementById('gradeSubject').value = '';
+            document.getElementById('gradeComment').value = '';
+            document.getElementById('gradeModal').classList.remove('hidden');
+        }
+        
+        function closeGradeModal() {
+            document.getElementById('gradeModal').classList.add('hidden');
+        }
+        
+        function saveGrade() {
+            const studentId = document.getElementById('gradeStudentId').value;
+            const value = document.getElementById('gradeValue').value;
+            const subject = document.getElementById('gradeSubject').value;
+            const comment = document.getElementById('gradeComment').value;
+            
+            const grade = {
+                id: generateId(),
+                studentId,
+                value,
+                subject,
+                comment,
+                date: new Date().toISOString(),
+                teacher: AppState.currentUser?.name || 'Омӯзгор'
+            };
+            
+            AppState.grades.unshift(grade);
+            syncManager.saveToStorage('grades', AppState.grades);
+            Auth.logAction('GRADE', `Баҳо гузошта шуд: ${value}`);
+            showToast('Баҳо сабт шуд', 'success');
+            closeGradeModal();
+            renderGradesPage();
+        }
+        
+        // ===================== ФУНКСИЯИ ИЛОВАГӢ 2: ҶАДВАЛИ ДАРСҲО =====================
+        function renderSchedulePage() {
+            const days = ['Душанбе', 'Сешанбе', 'Чоршанбе', 'Панҷшанбе', 'Ҷумъа', 'Шанбе'];
+            const timeSlots = ['08:00-09:30', '09:45-11:15', '11:30-13:00', '14:00-15:30', '15:45-17:15'];
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-sm border">
+                        <h3 class="text-lg font-semibold">Ҷадвали дарсҳо</h3>
+                        <button onclick="addScheduleItem()" class="px-4 py-2 bg-emerald-500 text-white rounded-lg"><i class="fas fa-plus mr-2"></i>Иловаи дарс</button>
+                    </div>
+                    <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>Вақт</th>
+                                        ${days.map(day => `<th>${day}</th>`).join('')}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${timeSlots.map(time => `
+                                        <tr>
+                                            <td class="font-semibold bg-slate-50">${time}</td>
+                                            ${days.map(day => {
+                                                const lesson = AppState.schedule.find(s => s.day === day && s.time === time);
+                                                return lesson ? `
+                                                    <td class="bg-emerald-50 border-l-4 border-emerald-500">
+                                                        <p class="font-semibold text-emerald-800">${lesson.subject}</p>
+                                                        <p class="text-sm text-emerald-600">${lesson.teacher}</p>
+                                                        <p class="text-xs text-emerald-500">${getLanguageName(lesson.language)}</p>
+                                                    </td>
+                                                ` : '<td class="text-slate-300">-</td>';
+                                            }).join('')}
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function addScheduleItem() {
+            const subject = prompt('Номи дарс:');
+            if (!subject) return;
+            const teacher = prompt('Омӯзгор:');
+            const day = prompt('Рӯз (Душанбе-Шанбе):');
+            const time = prompt('Вақт (масалан: 08:00-09:30):');
+            const language = prompt('Забон (tajik/russian/english/chinese):');
+            
+            if (subject && teacher && day && time && language) {
+                AppState.schedule.push({ id: generateId(), subject, teacher, day, time, language });
+                syncManager.saveToStorage('schedule', AppState.schedule);
+                showToast('Дарс илова шуд', 'success');
+                renderSchedulePage();
+            }
+        }
+        
+        // ===================== ФУНКСИЯИ ИЛОВАГӢ 3: ГУЗОРИШҲОИ ПЕШКАРДА =====================
+        function renderReportsPage() {
+            const today = new Date();
+            const monthName = today.toLocaleString('tg-TJ', { month: 'long' });
+            
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-white p-6 rounded-xl shadow-sm border">
+                            <h4 class="font-semibold mb-2">Ҳузури моҳона</h4>
+                            <p class="text-3xl font-bold text-emerald-600">${AppState.attendance.length}</p>
+                            <p class="text-sm text-slate-500">сабтҳо дар ${monthName}</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border">
+                            <h4 class="font-semibold mb-2">Даромади моҳона</h4>
+                            <p class="text-3xl font-bold text-blue-600">${AppState.students.reduce((sum, s) => sum + (s.paymentStatus === 'paid' ? parseInt(s.paymentAmount) || 0 : 0), 0).toLocaleString()} сом</p>
+                            <p class="text-sm text-slate-500">аз ${AppState.students.filter(s => s.paymentStatus === 'paid').length} донишҷӯ</p>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl shadow-sm border">
+                            <h4 class="font-semibold mb-2">Қарзи умумӣ</h4>
+                            <p class="text-3xl font-bold text-red-600">${AppState.students.filter(s => s.paymentStatus === 'debt').reduce((sum, s) => sum + (parseInt(s.paymentAmount) || 0), 0).toLocaleString()} сом</p>
+                            <p class="text-sm text-slate-500">аз ${AppState.students.filter(s => s.paymentStatus === 'debt').length} донишҷӯ</p>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <h3 class="text-lg font-semibold mb-4">Гузориши ҳузурӣ ба забонҳо</h3>
+                        <div class="space-y-4">
+                            ${['tajik', 'russian', 'english', 'chinese'].map(lang => {
+                                const count = AppState.students.filter(s => s.language === lang).length;
+                                const attendance = AppState.attendance.filter(a => {
+                                    const student = AppState.students.find(s => s.id === a.studentId);
+                                    return student && student.language === lang;
+                                }).length;
+                                return `
+                                    <div class="flex items-center justify-between p-4 bg-slate-50 rounded-lg">
+                                        <div class="flex items-center gap-3">
+                                            <div class="w-10 h-10 rounded-full ${getLanguageClass(lang)} flex items-center justify-center text-white font-bold">${getLanguageName(lang).charAt(0)}</div>
+                                            <div>
+                                                <p class="font-semibold">${getLanguageName(lang)}</p>
+                                                <p class="text-sm text-slate-500">${count} донишҷӯ</p>
+                                            </div>
+                                        </div>
+                                        <div class="text-right">
+                                            <p class="text-2xl font-bold text-emerald-600">${attendance}</p>
+                                            <p class="text-sm text-slate-500">сабти ҳузур</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                    
+                    <div class="flex gap-4">
+                        <button onclick="exportFullReport()" class="px-6 py-2 bg-emerald-500 text-white rounded-lg"><i class="fas fa-file-export mr-2"></i>Экспорти пурра</button>
+                        <button onclick="printReport()" class="px-6 py-2 border border-slate-300 rounded-lg"><i class="fas fa-print mr-2"></i>Чоп кардан</button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function exportFullReport() {
+            const report = {
+                date: new Date().toISOString(),
+                students: AppState.students,
+                attendance: AppState.attendance,
+                summary: {
+                    totalStudents: AppState.students.length,
+                    totalAttendance: AppState.attendance.length,
+                    totalRevenue: AppState.students.reduce((sum, s) => sum + (s.paymentStatus === 'paid' ? parseInt(s.paymentAmount) || 0 : 0), 0)
+                }
+            };
+            
+            const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `guzorish-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            showToast('Гузориш экспорт шуд', 'success');
+        }
+        
+        function printReport() {
+            window.print();
+        }
+        
+        function renderAnalyticsPage() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="bg-white rounded-xl shadow-sm border p-8 text-center">
+                    <i class="fas fa-chart-line text-6xl text-slate-300 mb-4"></i>
+                    <h3 class="text-xl font-semibold">Таҳлилҳо</h3>
+                    <p class="text-slate-500">Ин модул дар навсозиҳои оянда дастрас мешавад</p>
+                </div>
+            `;
+        }
+        
+        function renderSettingsPage() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="space-y-6 max-w-4xl">
+                    <div class="bg-white rounded-xl shadow-sm border p-6">
+                        <h3 class="text-lg font-semibold mb-4">Маълумоти марказ</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div><label class="block text-sm font-medium text-slate-700 mb-1">Ном</label><input type="text" id="centerName" value="${AppState.settings.centerName}" class="w-full px-4 py-2 rounded-lg border border-slate-300"></div>
+                            <div><label class="block text-sm font-medium text-slate-700 mb-1">Суроға</label><input type="text" id="centerAddress" value="${AppState.settings.address}" class="w-full px-4 py-2 rounded-lg border border-slate-300"></div>
+                            <div><label class="block text-sm font-medium text-slate-700 mb-1">Телефон</label><input type="text" id="centerPhone" value="${AppState.settings.phone}" class="w-full px-4 py-2 rounded-lg border border-slate-300"></div>
+                            <div><label class="block text-sm font-medium text-slate-700 mb-1">Email</label><input type="email" id="centerEmail" value="${AppState.settings.email}" class="w-full px-4 py-2 rounded-lg border border-slate-300"></div>
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <button onclick="saveSettings()" class="px-6 py-2 bg-emerald-500 text-white rounded-lg hover:bg-emerald-600">Сабт кардан</button>
+                        <button onclick="clearAllData()" class="px-6 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600">Тоза кардани ҳама маълумот</button>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderLogsPage() {
+            document.getElementById('contentArea').innerHTML = `
+                <div class="bg-white rounded-xl shadow-sm border overflow-hidden">
+                    <div class="p-4 border-b flex justify-between items-center">
+                        <h3 class="text-lg font-semibold">Қайдҳои система</h3>
+                        <button onclick="clearLogs()" class="text-red-500 hover:text-red-600"><i class="fas fa-trash mr-1"></i>Тоза кардан</button>
+                    </div>
+                    <div class="overflow-x-auto max-h-96">
+                        <table class="data-table">
+                            <thead><tr><th>Вақт</th><th>Корбар</th><th>Амал</th><th>Тафсилот</th></tr></thead>
+                            <tbody>
+                                ${AppState.logs.length === 0 ? '<tr><td colspan="4" class="text-center py-8 text-slate-500">Маълумот нест</td></tr>' :
+                                AppState.logs.map(log => `<tr>
+                                    <td>${formatDateTime(log.timestamp)}</td>
+                                    <td>${log.user}</td>
+                                    <td><span class="px-2 py-1 rounded text-xs font-medium ${getLogActionClass(log.action)}">${log.action}</span></td>
+                                    <td>${log.details}</td>
+                                </tr>`).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function getLogActionClass(action) {
+            const classes = { 'LOGIN': 'bg-emerald-100 text-emerald-700', 'LOGOUT': 'bg-slate-100 text-slate-700', 'CREATE': 'bg-blue-100 text-blue-700', 'UPDATE': 'bg-yellow-100 text-yellow-700', 'DELETE': 'bg-red-100 text-red-700', 'SCAN': 'bg-purple-100 text-purple-700', 'GRADE': 'bg-orange-100 text-orange-700' };
+            return classes[action] || 'bg-slate-100 text-slate-700';
+        }
+        
+        // ===================== МУДИРИЯТИ ДОНИШҶӮ =====================
+        function filterStudents() {
+            let filtered = [...AppState.students];
+            const f = AppState.filters.students;
+            if (f.search) {
+                const s = f.search.toLowerCase();
+                filtered = filtered.filter(st => st.firstName.toLowerCase().includes(s) || st.lastName.toLowerCase().includes(s));
+            }
+            if (f.language) filtered = filtered.filter(st => st.language === f.language);
+            if (f.paymentStatus) filtered = filtered.filter(st => st.paymentStatus === f.paymentStatus);
+            return filtered;
+        }
+        
+        function updateStudentFilter(key, value) {
+            AppState.filters.students[key] = value;
+            AppState.pagination.students.page = 1;
+            renderStudentsPage();
+        }
+        
+        function changePage(type, page) {
+            AppState.pagination[type].page = page;
+            if (type === 'students') renderStudentsPage();
+            else if (type === 'attendance') renderAttendancePage();
+        }
+        
+        function openStudentModal(studentId = null) {
+            const modal = document.getElementById('studentModal');
+            document.getElementById('studentForm').reset();
+            document.getElementById('studentId').value = '';
+            
+            if (studentId) {
+                const student = AppState.students.find(s => s.id === studentId);
+                if (student) {
+                    document.getElementById('studentModalTitle').textContent = 'Таҳрири донишҷӯ';
+                    document.getElementById('studentId').value = student.id;
+                    document.getElementById('studentLastName').value = student.lastName;
+                    document.getElementById('studentFirstName').value = student.firstName;
+                    document.getElementById('studentMiddleName').value = student.middleName || '';
+                    document.getElementById('studentBirthDate').value = student.birthDate;
+                    document.getElementById('studentGender').value = student.gender || 'male';
+                    document.getElementById('studentLanguage').value = student.language;
+                    document.getElementById('parentPhone').value = student.parentPhone;
+                    document.getElementById('parentEmail').value = student.parentEmail || '';
+                    document.getElementById('paymentStatus').value = student.paymentStatus || 'pending';
+                    document.getElementById('paymentAmount').value = student.paymentAmount || '';
+                }
+            } else {
+                document.getElementById('studentModalTitle').textContent = 'Иловаи донишҷӯ';
+            }
+            modal.classList.remove('hidden');
+        }
+        
+        function closeStudentModal() {
+            document.getElementById('studentModal').classList.add('hidden');
+        }
+        
+        function saveStudent() {
+            if (!Auth.hasPermission('create')) { showToast('Иҷозат нест', 'error'); return; }
+            
+            const id = document.getElementById('studentId').value;
+            const studentData = {
+                id: id || generateId(),
+                lastName: document.getElementById('studentLastName').value.trim(),
+                firstName: document.getElementById('studentFirstName').value.trim(),
+                middleName: document.getElementById('studentMiddleName').value.trim(),
+                birthDate: document.getElementById('studentBirthDate').value,
+                gender: document.getElementById('studentGender').value,
+                language: document.getElementById('studentLanguage').value,
+                parentPhone: document.getElementById('parentPhone').value.trim(),
+                parentEmail: document.getElementById('parentEmail').value.trim(),
+                paymentStatus: document.getElementById('paymentStatus').value,
+                paymentAmount: document.getElementById('paymentAmount').value,
+                updatedAt: new Date().toISOString()
+            };
+            
+            if (!studentData.lastName || !studentData.firstName || !studentData.birthDate || !studentData.language || !studentData.parentPhone) {
+                showToast('Майдонҳои ҳатмиро пур кунед', 'error');
+                return;
+            }
+            
+            if (id) {
+                const index = AppState.students.findIndex(s => s.id === id);
+                if (index !== -1) {
+                    AppState.students[index] = { ...AppState.students[index], ...studentData };
+                    Auth.logAction('UPDATE', `Донишҷӯ таҳрир шуд: ${studentData.lastName} ${studentData.firstName}`);
+                    showToast('Маълумот нав шуд', 'success');
+                }
+            } else {
+                studentData.createdAt = new Date().toISOString();
+                AppState.students.push(studentData);
+                Auth.logAction('CREATE', `Донишҷӯ илова шуд: ${studentData.lastName} ${studentData.firstName}`);
+                showToast('Донишҷӯ илова шуд', 'success');
+            }
+            
+            syncManager.saveToStorage('students', AppState.students);
+            closeStudentModal();
+            renderStudentsPage();
+        }
+        
+        function editStudent(id) {
+            if (!Auth.hasPermission('create')) { showToast('Танҳо Супер-Админ метавонад таҳрир кунад', 'error'); return; }
+            openStudentModal(id);
+        }
+        
+        function deleteStudent(id) {
+            if (!Auth.hasPermission('create')) { showToast('Танҳо Супер-Админ метавонад нест кунад', 'error'); return; }
+            if (!confirm('Донишҷӯро нест мекунед?')) return;
+            
+            const student = AppState.students.find(s => s.id === id);
+            AppState.students = AppState.students.filter(s => s.id !== id);
+            syncManager.saveToStorage('students', AppState.students);
+            Auth.logAction('DELETE', `Донишҷӯ нест шуд: ${student?.lastName} ${student?.firstName}`);
+            showToast('Донишҷӯ нест шуд', 'success');
+            renderStudentsPage();
+        }
+        
+        function viewStudent(id) {
+            const student = AppState.students.find(s => s.id === id);
+            if (!student) return;
+            const attendance = AppState.attendance.filter(a => a.studentId === id);
+            const enters = attendance.filter(a => a.type === 'enter').length;
+            const grades = AppState.grades.filter(g => g.studentId === id);
+            const avgGrade = grades.length > 0 ? (grades.reduce((sum, g) => sum + parseInt(g.value), 0) / grades.length).toFixed(1) : '-';
+            
+            const content = `
+                <div class="p-6">
+                    <div class="flex items-start gap-6 mb-6">
+                        <div class="w-24 h-24 rounded-full ${getLanguageClass(student.language)} flex items-center justify-center text-white text-3xl font-bold">${student.firstName.charAt(0)}${student.lastName.charAt(0)}</div>
+                        <div class="flex-1">
+                            <h2 class="text-2xl font-bold">${student.lastName} ${student.firstName} ${student.middleName || ''}</h2>
+                            <p class="text-slate-500">${getLanguageName(student.language)} • ${calculateAge(student.birthDate)} сола</p>
+                            <span class="px-3 py-1 rounded-full text-sm font-medium text-white ${getPaymentStatusClass(student.paymentStatus)}">${getPaymentStatusText(student.paymentStatus)}</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div class="bg-slate-50 p-4 rounded-lg"><p class="text-sm text-slate-500">Телефон</p><p class="font-semibold">${student.parentPhone}</p></div>
+                        <div class="bg-slate-50 p-4 rounded-lg"><p class="text-sm text-slate-500">Ҳузур</p><p class="font-semibold">${enters} воридшавӣ</p></div>
+                        <div class="bg-slate-50 p-4 rounded-lg"><p class="text-sm text-slate-500">Миёнаи баҳо</p><p class="font-semibold text-lg ${avgGrade >= 4 ? 'text-emerald-600' : avgGrade >= 3 ? 'text-yellow-600' : 'text-red-600'}">${avgGrade}</p></div>
+                        <div class="bg-slate-50 p-4 rounded-lg"><p class="text-sm text-slate-500">Сабт шуд</p><p class="font-semibold">${formatDate(student.createdAt)}</p></div>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="closeModal(); editStudent('${student.id}')" class="px-4 py-2 bg-emerald-500 text-white rounded-lg">Таҳрир</button>
+                        <button onclick="showQRCode('${student.id}')" class="px-4 py-2 bg-blue-500 text-white rounded-lg">QR-код</button>
+                    </div>
+                </div>
+            `;
+            showModal(content);
+        }
+        
+        function showQRCode(studentId) {
+            const student = AppState.students.find(s => s.id === studentId);
+            if (!student) return;
+            const modal = document.getElementById('qrModal');
+            document.getElementById('qrCodeContainer').innerHTML = '';
+            document.getElementById('qrStudentName').textContent = `${student.lastName} ${student.firstName}`;
+            new QRCode(document.getElementById('qrCodeContainer'), { text: student.id, width: 200, height: 200 });
+            modal.classList.remove('hidden');
+        }
+        
+        function closeQRModal() { document.getElementById('qrModal').classList.add('hidden'); }
+        
+        function downloadQR() {
+            const canvas = document.querySelector('#qrCodeContainer canvas');
+            if (canvas) {
+                const link = document.createElement('a');
+                link.download = `qr-${Date.now()}.png`;
+                link.href = canvas.toDataURL();
+                link.click();
+            }
+        }
+        
+        function printQR() {
+            const canvas = document.querySelector('#qrCodeContainer canvas');
+            if (canvas) {
+                const win = window.open('', '_blank');
+                win.document.write(`<img src="${canvas.toDataURL()}" style="max-width:100%">`);
+                win.print();
+            }
+        }
+        
+        function showModal(content) {
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('modalContainer').classList.remove('hidden');
+        }
+        
+        function closeModal() { document.getElementById('modalContainer').classList.add('hidden'); }
+        
+        function updateStudentCount() {
+            const el = document.getElementById('studentCount');
+            if (el) el.textContent = AppState.students.length;
+        }
+        
+        function saveSettings() {
+            AppState.settings.centerName = document.getElementById('centerName').value;
+            AppState.settings.address = document.getElementById('centerAddress').value;
+            AppState.settings.phone = document.getElementById('centerPhone').value;
+            AppState.settings.email = document.getElementById('centerEmail').value;
+            localStorage.setItem('bayon_settings', JSON.stringify(AppState.settings));
+            showToast('Танзимот сабт шуд', 'success');
+        }
+        
+        function clearAllData() {
+            if (!confirm('Тоза кардани ҲАМА маълумот?')) return;
+            if (!confirm('Шумо боварӣ доред?')) return;
+            localStorage.removeItem('bayon_students');
+            localStorage.removeItem('bayon_attendance');
+            localStorage.removeItem('bayon_grades');
+            localStorage.removeItem('bayon_schedule');
+            localStorage.removeItem('bayon_logs');
+            AppState.students = [];
+            AppState.attendance = [];
+            AppState.grades = [];
+            AppState.schedule = [];
+            AppState.logs = [];
+            showToast('Маълумот тоза шуд', 'success');
+            navigateTo('dashboard');
+        }
+        
+        function clearLogs() {
+            if (!confirm('Тоза кардани қайдҳо?')) return;
+            AppState.logs = [];
+            syncManager.saveToStorage('logs', AppState.logs);
+            renderLogsPage();
+            showToast('Қайдҳо тоза шуданд', 'success');
+        }
+        
+        function exportStudents() {
+            const data = JSON.stringify(AppState.students, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `donishjuyon-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            showToast('Экспорт шуд', 'success');
+        }
+        
+        function generateSampleData() {
+            AppState.students = [
+                { id: generateId(), lastName: 'Аҳмадов', firstName: 'Умед', middleName: 'Ҳасанович', birthDate: '2010-05-15', gender: 'male', language: 'english', parentPhone: '+992 91 111 11 11', paymentStatus: 'paid', paymentAmount: '500', createdAt: new Date().toISOString() },
+                { id: generateId(), lastName: 'Раҳимова', firstName: 'Нигора', middleName: 'Акбаровна', birthDate: '2012-03-20', gender: 'female', language: 'russian', parentPhone: '+992 92 222 22 22', paymentStatus: 'pending', paymentAmount: '500', createdAt: new Date().toISOString() },
+                { id: generateId(), lastName: 'Саидов', firstName: 'Бекзод', middleName: 'Иброҳимович', birthDate: '2011-08-10', gender: 'male', language: 'tajik', parentPhone: '+992 93 333 33 33', paymentStatus: 'debt', paymentAmount: '300', createdAt: new Date().toISOString() },
+                { id: generateId(), lastName: 'Каримова', firstName: 'Дилноз', middleName: 'Раҳимовна', birthDate: '2013-01-25', gender: 'female', language: 'chinese', parentPhone: '+992 94 444 44 44', paymentStatus: 'paid', paymentAmount: '600', createdAt: new Date().toISOString() },
+                { id: generateId(), lastName: 'Назаров', firstName: 'Алишер', middleName: 'Низомович', birthDate: '2009-12-05', gender: 'male', language: 'english', parentPhone: '+992 95 555 55 55', paymentStatus: 'paid', paymentAmount: '550', createdAt: new Date().toISOString() }
+            ];
+            syncManager.saveToStorage('students', AppState.students);
+        }
+        
+        function init() {
+            const savedSettings = localStorage.getItem('bayon_settings');
+            if (savedSettings) AppState.settings = { ...AppState.settings, ...JSON.parse(savedSettings) };
+            Auth.init();
+            if (AppState.students.length === 0) generateSampleData();
+        }
+        
+        // Global functions
+        window.login = () => {
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            Auth.login(username, password);
+        };
+        window.logout = () => Auth.logout();
+        window.navigateTo = navigateTo;
+        window.toggleSidebar = toggleSidebar;
+        window.togglePassword = togglePassword;
+        window.openStudentModal = openStudentModal;
+        window.closeStudentModal = closeStudentModal;
+        window.saveStudent = saveStudent;
+        window.editStudent = editStudent;
+        window.deleteStudent = deleteStudent;
+        window.viewStudent = viewStudent;
+        window.showQRCode = showQRCode;
+        window.closeQRModal = closeQRModal;
+        window.downloadQR = downloadQR;
+        window.printQR = printQR;
+        window.startScanner = startScanner;
+        window.stopScanner = stopScanner;
+        window.processManualEntry = processManualEntry;
+        window.closeScannerResultModal = closeScannerResultModal;
+        window.updateStudentFilter = updateStudentFilter;
+        window.changePage = changePage;
+        window.exportStudents = exportStudents;
+        window.saveSettings = saveSettings;
+        window.clearAllData = clearAllData;
+        window.clearLogs = clearLogs;
+        window.closeModal = closeModal;
+        window.showNotifications = () => showToast('Огоҳиҳои нав нест', 'info');
+        window.showQuickActions = () => openStudentModal();
+        window.openGradeModal = openGradeModal;
+        window.closeGradeModal = closeGradeModal;
+        window.saveGrade = saveGrade;
+        window.addScheduleItem = addScheduleItem;
+        window.exportFullReport = exportFullReport;
+        window.printReport = printReport;
+        window.openBulkGradeModal = () => showToast('Интихоби донишҷӯ барои баҳо', 'info');
+        window.showResetPassword = () => showToast('Ба мудир муроҷиат кунед', 'info');
+        
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
+    </script>
+</body>
+</html>
